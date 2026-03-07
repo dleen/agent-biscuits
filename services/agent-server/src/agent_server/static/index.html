@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Biscuits Demo</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg-panel: #16213e;
+    --bg-input: #0f3460;
+    --bg-log: #0d1b2a;
+    --text: #e0e0e0;
+    --text-dim: #8892a0;
+    --accent: #53c0f0;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --orange: #e67e22;
+    --blue: #3498db;
+    --purple: #9b59b6;
+    --border: #2a3a5c;
+    --mono: "SF Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+  }
+
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  header span {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .top-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    padding: 20px;
+  }
+
+  .panel h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    margin-top: 12px;
+  }
+
+  label:first-of-type { margin-top: 0; }
+
+  textarea, select, input[type="number"] {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px;
+    border-radius: 4px;
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+  select { cursor: pointer; }
+  input[type="number"] { width: 120px; }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .checkbox-row input { width: auto; }
+  .checkbox-row label { margin: 0; }
+
+  button#launch {
+    margin-top: 16px;
+    padding: 10px 24px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  button#launch:hover { opacity: 0.85; }
+  button#launch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .token-viz {
+    margin-top: 20px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .token-viz-header {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    padding: 8px 10px;
+    background: var(--bg);
+  }
+
+  .token-block {
+    padding: 6px 10px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .token-block .block-num {
+    color: var(--text-dim);
+    min-width: 52px;
+  }
+
+  .token-block .block-label { color: var(--accent); }
+  .token-block.authority .block-label { color: var(--purple); }
+  .token-block.attenuation .block-label { color: var(--orange); }
+
+  .ref-section { margin-bottom: 16px; }
+  .ref-section h3 {
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .ref-section p, .ref-section li {
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .ref-section ul { list-style: none; padding-left: 12px; }
+  .ref-section ul li::before {
+    content: "\2022";
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+
+  .ref-rights li { color: var(--green) !important; }
+  .ref-rights li::before { color: var(--green) !important; content: "\2713" !important; }
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .log-header h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin: 0;
+  }
+
+  .status-indicator {
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+
+  .status-dot.running {
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .status-dot.done { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  #event-log {
+    background: var(--bg-log);
+    min-height: 300px;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 16px 24px;
+    scroll-behavior: smooth;
+  }
+
+  .log-empty {
+    color: var(--text-dim);
+    font-style: italic;
+    font-size: 12px;
+  }
+
+  .log-entry {
+    margin-bottom: 4px;
+    padding: 4px 0 4px 12px;
+    border-left: 3px solid var(--blue);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .log-entry.sub { margin-left: 24px; border-left-color: var(--orange); }
+  .log-entry.subagent-launch { border-left-color: var(--orange); border-left-width: 3px; }
+  .log-entry.error { border-left-color: var(--red); }
+  .log-entry.result-entry { border-left-color: var(--green); }
+
+  .attn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .attn-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+
+  .attn-chip.scope { background: rgba(155, 89, 182, 0.15); border-color: var(--purple); color: var(--purple); }
+  .attn-chip.cap   { background: rgba(230, 126, 34, 0.15); border-color: var(--orange); color: var(--orange); }
+  .attn-chip.lock  { background: rgba(52, 152, 219, 0.15); border-color: var(--blue); color: var(--blue); }
+
+  .log-agent { color: var(--text-dim); }
+  .log-tool { color: var(--accent); font-weight: 600; }
+  .log-text { color: var(--text); }
+
+  .status-ok {
+    display: inline-block;
+    background: var(--green);
+    color: #000;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+
+  .status-fail {
+    display: inline-block;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+
+  details {
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }
+
+  details summary {
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  details summary:hover { color: var(--text); }
+
+  details pre {
+    background: var(--bg);
+    padding: 8px;
+    border-radius: 4px;
+    margin-top: 4px;
+    font-size: 11px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Agent Biscuits Demo</h1>
+  <span>Biscuit token attenuation for AI agents</span>
+</header>
+
+<div class="top-panels">
+  <!-- Launch Panel -->
+  <div class="panel">
+    <h2>Launch Panel</h2>
+
+    <label for="task">Task</label>
+    <textarea id="task">Customer Alice Chen (C-9172) received a damaged Deluxe Widget Set from order ORD-4451. She'd like a full refund of $99.99.</textarea>
+
+    <label for="customer">Customer scope</label>
+    <select id="customer">
+      <option value="C-9172">C-9172</option>
+      <option value="">None</option>
+    </select>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="readonly">
+      <label for="readonly">Read-only mode</label>
+    </div>
+
+    <label for="max-refund">Max refund ($)</label>
+    <input type="number" id="max-refund" value="500" min="0" step="1">
+
+    <button id="launch">Launch Agent</button>
+
+    <div class="token-viz">
+      <div class="token-viz-header">Token Blocks</div>
+      <div id="token-blocks"></div>
+    </div>
+  </div>
+
+  <!-- Reference Panel -->
+  <div class="panel">
+    <h2>Reference</h2>
+
+    <div class="ref-section">
+      <h3>Customer: C-9172</h3>
+      <p>Alice Chen &mdash; alice@example.com</p>
+    </div>
+
+    <div class="ref-section">
+      <h3>Order: ORD-4451</h3>
+      <p>Deluxe Widget Set &mdash; $99.99 &mdash; delivered</p>
+    </div>
+
+    <div class="ref-section">
+      <h3>KB Articles</h3>
+      <ul>
+        <li>KB-001 Return Policy</li>
+        <li>KB-002 Refund Policy</li>
+        <li>KB-003 Damaged Items</li>
+      </ul>
+    </div>
+
+    <div class="ref-section">
+      <h3>Authority Rights</h3>
+      <ul class="ref-rights">
+        <li>customer_profile/read</li>
+        <li>order/read</li>
+        <li>refund/create</li>
+        <li>knowledge_base/read</li>
+        <li>max_refund: $500</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="log-header">
+  <h2>Event Log</h2>
+  <div class="status-indicator">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="status-text" style="color: var(--text-dim)">Idle</span>
+  </div>
+</div>
+<div id="event-log">
+  <div class="log-empty">Launch an agent to see events here...</div>
+</div>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const taskEl = $("#task");
+  const customerEl = $("#customer");
+  const readonlyEl = $("#readonly");
+  const maxRefundEl = $("#max-refund");
+  const launchBtn = $("#launch");
+  const tokenBlocks = $("#token-blocks");
+  const eventLog = $("#event-log");
+  const statusDot = $("#status-dot");
+  const statusText = $("#status-text");
+
+  let evtSource = null;
+  let autoScroll = true;
+
+  function setStatus(state) {
+    statusDot.className = "status-dot" + (state !== "idle" ? " " + state : "");
+    const labels = { idle: "Idle", running: "Running", done: "Done", error: "Error" };
+    statusText.textContent = labels[state] || state;
+    statusText.style.color = state === "done" ? "var(--green)" : state === "error" ? "var(--red)" : "var(--text-dim)";
+  }
+
+  // Track auto-scroll: stop if user scrolls up, resume if at bottom
+  eventLog.addEventListener("scroll", () => {
+    const atBottom = eventLog.scrollTop + eventLog.clientHeight >= eventLog.scrollHeight - 20;
+    autoScroll = atBottom;
+  });
+
+  function scrollLog() {
+    if (autoScroll) {
+      eventLog.scrollTop = eventLog.scrollHeight;
+    }
+  }
+
+  // --- Token block visualization ---
+  function renderTokenBlocks() {
+    let blocks = [];
+    let idx = 0;
+
+    blocks.push({ num: idx++, label: "authority", cls: "authority",
+      detail: "customer_profile/read, order/read, refund/create, knowledge_base/read" });
+
+    if (customerEl.value) {
+      blocks.push({ num: idx++, label: "customer_id = " + customerEl.value, cls: "attenuation" });
+    }
+    if (readonlyEl.checked) {
+      blocks.push({ num: idx++, label: "read-only", cls: "attenuation" });
+    }
+    const refundVal = parseInt(maxRefundEl.value, 10);
+    if (!isNaN(refundVal) && refundVal !== 500) {
+      blocks.push({ num: idx++, label: "max_refund <= $" + refundVal, cls: "attenuation" });
+    }
+
+    tokenBlocks.innerHTML = blocks.map((b) =>
+      `<div class="token-block ${b.cls}">` +
+        `<span class="block-num">Block ${b.num}</span>` +
+        `<span class="block-label">${b.label}</span>` +
+      `</div>`
+    ).join("");
+  }
+
+  customerEl.addEventListener("change", renderTokenBlocks);
+  readonlyEl.addEventListener("change", renderTokenBlocks);
+  maxRefundEl.addEventListener("input", renderTokenBlocks);
+  renderTokenBlocks();
+
+  // --- Helpers ---
+  function esc(s) {
+    const d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function jsonBlock(obj) {
+    try {
+      const str = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+      return `<details><summary>show payload</summary><pre>${esc(str)}</pre></details>`;
+    } catch {
+      return `<pre>${esc(String(obj))}</pre>`;
+    }
+  }
+
+  function agentTag(id) {
+    return `<span class="log-agent">[${esc(id)}]</span>`;
+  }
+
+  function statusBadge(code) {
+    if (code >= 200 && code < 300) {
+      return `<span class="status-ok">${code}</span>`;
+    }
+    return `<span class="status-fail">${code}</span>`;
+  }
+
+  function addEntry(html, cls) {
+    const div = document.createElement("div");
+    div.className = "log-entry" + (cls ? " " + cls : "");
+    div.innerHTML = html;
+    eventLog.appendChild(div);
+    scrollLog();
+  }
+
+  function isSubagent(agentId) {
+    return agentId && agentId !== "root";
+  }
+
+  // --- Event rendering ---
+  const handlers = {
+    token_lifecycle(d) {
+      const labels = (d.attenuations || []).map((a) => a.type + (a.params ? ": " + JSON.stringify(a.params) : "")).join(", ");
+      addEntry(`${agentTag("system")} Token attenuated: ${esc(labels)}`);
+    },
+
+    agent_start(d) {
+      const cls = isSubagent(d.agent_id) ? "sub" : "";
+      addEntry(`${agentTag(d.agent_id)} Starting: ${esc(d.task || "")}`, cls);
+    },
+
+    tool_call(d) {
+      const cls = isSubagent(d.agent_id) ? "sub" : "";
+      addEntry(
+        `${agentTag(d.agent_id)} <span class="log-tool">${esc(d.tool)}</span>(...)` +
+        jsonBlock(d.input),
+        cls
+      );
+    },
+
+    tool_result(d) {
+      const cls = isSubagent(d.agent_id) ? "sub" : "";
+      const errCls = d.status_code >= 400 ? " error" : "";
+      addEntry(
+        `${agentTag(d.agent_id)} ${statusBadge(d.status_code)} ` +
+        `<span class="log-tool">${esc(d.tool || "")}</span>` +
+        jsonBlock(d.body),
+        cls + errCls
+      );
+    },
+
+    subagent_start(d) {
+      const a = d.attenuations || {};
+      let chips = "";
+      if (a.resources) {
+        const res = typeof a.resources === "string" ? a.resources : JSON.stringify(a.resources);
+        const parsed = (() => { try { return JSON.parse(res); } catch { return [res]; } })();
+        chips += parsed.map((r) => `<span class="attn-chip scope">${esc(r)}</span>`).join("");
+      }
+      if (a.operations) {
+        const ops = typeof a.operations === "string" ? a.operations : JSON.stringify(a.operations);
+        const parsed = (() => { try { return JSON.parse(ops); } catch { return [ops]; } })();
+        chips += parsed.map((o) => `<span class="attn-chip scope">${esc(o)}</span>`).join("");
+      }
+      if (a.order_id) {
+        chips += `<span class="attn-chip lock">order: ${esc(a.order_id)}</span>`;
+      }
+      if (a.max_refund_cents != null) {
+        chips += `<span class="attn-chip cap">max refund: $${(a.max_refund_cents / 100).toFixed(2)}</span>`;
+      }
+      addEntry(
+        `${agentTag(d.parent_id || "root")} launch_subagent &rarr; <span class="log-tool">${esc(d.agent_id)}</span>` +
+        (chips ? `<div class="attn-chips">${chips}</div>` : ""),
+        "subagent-launch"
+      );
+    },
+
+    subagent_end(d) {
+      addEntry(
+        `${agentTag(d.agent_id)} <span class="log-text">complete</span>` +
+        (d.result ? jsonBlock(d.result) : ""),
+        "sub"
+      );
+    },
+
+    text(d) {
+      const cls = isSubagent(d.agent_id) ? "sub" : "";
+      addEntry(`${agentTag(d.agent_id)} <span class="log-text">${esc(d.text)}</span>`, cls);
+    },
+
+    result(d) {
+      addEntry(
+        `${agentTag(d.agent_id)} <span class="log-text">${esc(d.text)}</span>`,
+        "result-entry"
+      );
+    },
+
+    error(d) {
+      addEntry(`${agentTag(d.agent_id || "system")} ${esc(d.message)}`, "error");
+      setStatus("error");
+    },
+
+    done() {
+      setStatus("done");
+      cleanup();
+    }
+  };
+
+  function cleanup() {
+    if (evtSource) {
+      evtSource.close();
+      evtSource = null;
+    }
+    launchBtn.disabled = false;
+    launchBtn.textContent = "Launch Agent";
+  }
+
+  // --- Launch ---
+  launchBtn.addEventListener("click", async () => {
+    launchBtn.disabled = true;
+    launchBtn.textContent = "Running...";
+    eventLog.innerHTML = "";
+    autoScroll = true;
+    setStatus("running");
+
+    const body = {
+      task: taskEl.value,
+      customer_id: customerEl.value || null,
+      read_only: readonlyEl.checked,
+      max_refund_cents: Math.round(parseFloat(maxRefundEl.value) * 100)
+    };
+
+    let sessionId;
+    try {
+      const res = await fetch("/demo/launch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error("Launch failed: " + res.status);
+      const data = await res.json();
+      sessionId = data.session_id;
+    } catch (err) {
+      addEntry(`<span class="log-agent">[system]</span> ${esc(err.message)}`, "error");
+      setStatus("error");
+      cleanup();
+      return;
+    }
+
+    evtSource = new EventSource("/demo/events/" + sessionId);
+
+    evtSource.onmessage = (evt) => {
+      let d;
+      try { d = JSON.parse(evt.data); } catch { return; }
+      const handler = handlers[d.type];
+      if (handler) handler(d);
+    };
+
+    evtSource.onerror = () => {
+      addEntry(`${agentTag("system")} Event stream closed`, "error");
+      setStatus("error");
+      cleanup();
+    };
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,49 @@
+services:
+  biscuit-server:
+    build:
+      context: .
+      dockerfile: services/biscuit-server/Dockerfile
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  agent-server:
+    build:
+      context: .
+      dockerfile: services/agent-server/Dockerfile
+    ports:
+      - "8002:8000"
+    environment:
+      BISCUIT_SERVER_URL: http://biscuit-server:8000
+      RESOURCE_SERVER_URL: http://resource-server:8000
+      LAUNCH_URL: http://agent-server:8000/launch
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+    depends_on:
+      biscuit-server:
+        condition: service_healthy
+      resource-server:
+        condition: service_healthy
+
+  resource-server:
+    build:
+      context: .
+      dockerfile: services/resource-server/Dockerfile
+    ports:
+      - "8003:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    environment:
+      BISCUIT_SERVER_URL: http://biscuit-server:8000
+    depends_on:
+      biscuit-server:
+        condition: service_healthy

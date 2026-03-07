@@ -1,0 +1,18 @@
+[build-system]
+requires = ["uv_build>=0.10.7,<0.11.0"]
+build-backend = "uv_build"
+
+[project]
+name = "agent-server"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "httpx>=0.28",
+    "biscuit-python>=0.1",
+    "claude-agent-sdk",
+]
+
+[tool.uv.build-backend]
+module-data = { agent_server = ["static/**"] }

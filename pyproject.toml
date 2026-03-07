@@ -1,0 +1,19 @@
+[project]
+name = "agent-biscuits"
+version = "0.1.0"
+description = "Biscuit token agent authorization PoC"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.28",
+    "biscuit-python>=0.1",
+    "ruff>=0.9",
+    "ty>=0.0.1a6",
+]
+
+[tool.uv.workspace]
+members = ["services/*"]
